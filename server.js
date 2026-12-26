@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose')
 const userModel = require('./model/user.schema')
+const quizResultModel = require('./model/quiz-result.schema')
 const { hash, compare } = require('bcrypt')
 const jwt = require('jsonwebtoken')
 
@@ -84,6 +85,35 @@ app.get('/me', authMiddleware, async (req, res) => {
     const user = await userModel.findById(req.user.id)
     if (!user) return res.status(404).json({ message: 'user not found' })
     res.json(publicUser(user))
+})
+
+app.post('/quiz-results', authMiddleware, async (req, res) => {
+    const { storyId, totalQuestions, correctAnswers, incorrectAnswers } = req.body || {}
+    const validCounts = [totalQuestions, correctAnswers, incorrectAnswers].every(Number.isInteger)
+
+    if (
+        typeof storyId !== 'string' ||
+        !storyId.trim() ||
+        storyId.length > 100 ||
+        !validCounts ||
+        totalQuestions < 1 ||
+        totalQuestions > 50 ||
+        correctAnswers < 0 ||
+        incorrectAnswers < 0 ||
+        correctAnswers + incorrectAnswers !== totalQuestions
+    ) {
+        return res.status(400).json({ message: 'invalid quiz result' })
+    }
+
+    const result = await quizResultModel.create({
+        userId: req.user.id,
+        storyId: storyId.trim(),
+        totalQuestions,
+        correctAnswers,
+        incorrectAnswers,
+    })
+
+    res.status(201).json({ id: result._id })
 })
 
 app.get('/user', authMiddleware, async (req, res) => {
