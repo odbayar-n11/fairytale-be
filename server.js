@@ -17,7 +17,6 @@ const app = express()
 app.use(express.json())
 const port = process.env.PORT || 8080
 
-// CORS middleware: lets the Next.js app (localhost:3000) call this API
 app.use((req, res, next) => {
     const origin = req.headers.origin
     const allowed = origin === FRONTEND_URL || /^http:\/\/localhost:\d+$/.test(origin || '')
@@ -28,7 +27,6 @@ app.use((req, res, next) => {
     next()
 })
 
-// Auth middleware: checks "Authorization: Bearer <token>" and puts the user on req.user
 const authMiddleware = (req, res, next) => {
     const header = req.headers.authorization || ''
     const token = header.startsWith('Bearer ') ? header.slice(7) : header
@@ -80,7 +78,6 @@ app.post('/login', async (req, res) => {
     res.status(200).json({ token: createToken(user), user: publicUser(user) })
 })
 
-// current logged-in user (used by the frontend context)
 app.get('/me', authMiddleware, async (req, res) => {
     const user = await userModel.findById(req.user.id)
     if (!user) return res.status(404).json({ message: 'user not found' })
@@ -142,7 +139,6 @@ app.get('/user/:userId', authMiddleware, async (req, res) => {
     }
 })
 
-// On Vercel the exported app runs as a serverless function; locally we start a server
 if (!process.env.VERCEL) {
     app.listen(port, () => {
         console.log(`Example app listening on port ${port}`)
