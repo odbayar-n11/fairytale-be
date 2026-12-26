@@ -116,6 +116,17 @@ app.post('/quiz-results', authMiddleware, async (req, res) => {
     res.status(201).json({ id: result._id })
 })
 
+app.get('/quiz-results', authMiddleware, async (req, res) => {
+    const results = await quizResultModel
+        .find({ userId: req.user.id })
+        .select('storyId totalQuestions correctAnswers incorrectAnswers createdAt')
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean()
+
+    res.json(results)
+})
+
 app.get('/user', authMiddleware, async (req, res) => {
     const response = await userModel.find().select('-password')
     res.json(response)
