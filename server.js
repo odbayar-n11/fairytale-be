@@ -102,22 +102,20 @@ app.post('/quiz-results', authMiddleware, async (req, res) => {
         return res.status(400).json({ message: 'invalid quiz result' })
     }
 
-    const result = await quizResultModel.create({
-        userId: req.user.id,
-        storyId: storyId.trim(),
-        totalQuestions,
-        correctAnswers,
-        incorrectAnswers,
-    })
+    const result = await quizResultModel.findOneAndUpdate(
+        { userId: req.user.id, storyId: storyId.trim() },
+        { $set: { totalQuestions, correctAnswers, incorrectAnswers } },
+        { upsert: true, new: true, sort: { updatedAt: -1 }, runValidators: true },
+    )
 
-    res.status(201).json({ id: result._id })
+    res.status(200).json({ id: result._id })
 })
 
 app.get('/quiz-results', authMiddleware, async (req, res) => {
     const results = await quizResultModel
         .find({ userId: req.user.id })
-        .select('storyId totalQuestions correctAnswers incorrectAnswers createdAt')
-        .sort({ createdAt: -1 })
+        .select('storyId totalQuestions correctAnswers incorrectAnswers updatedAt createdAt')
+        .sort({ updatedAt: -1, createdAt: -1 })
         .limit(100)
         .lean()
 
